@@ -10,14 +10,15 @@ cleanup() {
       wait "$pid" 2>/dev/null || true
     fi
   done
-  rm -f "$tmpdir/broker.conf" "$tmpdir/broker.log"
+  rm -f "$tmpdir/broker.log"
   rmdir "$tmpdir"
 }
 trap cleanup 0
 trap 'exit 130' INT
 trap 'exit 143' TERM
-printf 'listener %s 127.0.0.1\nallow_anonymous true\npersistence false\n' "$port" > "$tmpdir/broker.conf"
-mosquitto -c "$tmpdir/broker.conf" > "$tmpdir/broker.log" 2>&1 &
+# Mosquitto 2.x without a config uses anonymous, nonpersistent, loopback-only
+# mode. Avoid a private /tmp config that packaged brokers may not be able to read.
+mosquitto -p "$port" > "$tmpdir/broker.log" 2>&1 &
 broker_pid=$!
 ready=0
 for attempt in 1 2 3 4 5 6 7 8 9 10; do
